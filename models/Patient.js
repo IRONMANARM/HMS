@@ -51,11 +51,14 @@ const PatientSchema = new mongoose.Schema(
 );
 
 // Pre-save hook to generate a random Patient ID if one isn't provided
-PatientSchema.pre("save", function (next) {
-  if (!this.patientID) {
-    this.patientID = "HMS-" + Math.floor(1000 + Math.random() * 9000);
-  }
-  next();
+
+const patientSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  email: { type: String, required: true, unique: true },
+  age: { type: Number, required: true },
+  gender: { type: String, required: true },
+  contact: { type: String, required: true },
+  createdAt: { type: Date, default: Date.now },
 });
 
-module.exports = mongoose.model("Patient", PatientSchema);
+module.exports = mongoose.model("Patient", patientSchema);
