@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HMS Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color: #f8f9fa; font-family: 'Inter', sans-serif; }
+        .navbar { background: #1e3c72; }
+        .dashboard-card { border: none; border-radius: 15px; background: white; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .status-active { border-left: 5px solid #ffc107; }
+        .status-completed { border-left: 5px solid #198754; opacity: 0.7; }
+        .role-badge { font-size: 0.7rem; padding: 5px 12px; border-radius: 20px; }
+        .patient-id { font-size: 0.75rem; color: #6c757d; font-family: monospace; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark shadow-sm mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/"><i class="fas fa-heartbeat me-2"></i>HMS CORE</a>
+        <div class="d-flex align-items-center text-white">
+            <span class="me-3 small d-none d-md-inline">Welcome, <strong><%= user.name %></strong></span>
+            <span class="badge bg-info text-dark role-badge me-3"><%= user.role.toUpperCase() %></span>
+            <a href="/logout" class="btn btn-sm btn-outline-light rounded-pill px-3">Logout</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="row g-4">
+        
+        <div class="col-lg-8">
+            <div class="dashboard-card p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="fw-bold mb-0">Patient Directory</h4>
+                    <% if (user.role === 'reception') { %>
+                        <div>
+                            <button class="btn btn-outline-primary btn-sm rounded-pill px-3 me-2" data-bs-toggle="modal" data-bs-target="#bookAppointmentModal">
+                                <i class="fas fa-calendar-plus me-1"></i> Book Appointment
+                            </button>
+                            <button class="btn btn-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addPatientModal">
+                                <i class="fas fa-plus me-1"></i> New Patient
+                            </button>
+                        </div>
+                    <% } %>
+                </div>
+
+                <form action="/" method="GET" class="mb-4">
+                    <div class="input-group border rounded-pill overflow-hidden bg-white shadow-sm">
+                        <input type="text" name="search" class="form-control border-0 px-4" placeholder="Search by name or email..." value="<%= searchTerm %>">
+                        <button class="btn btn-primary px-4" type="submit"><i class="fas fa-search"></i></button>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light text-muted small">
+                            <tr>
+                                <th>Patient Details</th>
+                                <th>Contact & Email</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (patients.length > 0) { %>
+                                <% patients.forEach(p => { %>
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold text-dark"><%= p.name %></div>
+                                            <div class="patient-id fw-bold text-primary"><%= p.patientID %></div>
+                                            <small class="text-muted"><%= p.age %>y / <%= p.gender %></small>
+                                        </td>
+                                        <td>
+                                            <div class="small"><i class="fas fa-phone me-1 text-muted"></i><%= p.contact %></div>
+                                            <div class="small text-muted"><i class="fas fa-envelope me-1 text-muted"></i><%= p.email %></div>
+                                        </td>
+                                        <td class="text-end">
+                                            <a href="/patient/<%= p._id %>" class="btn btn-sm btn-light border rounded-pill px-3">View File</a>
+                                            <% if (user.role === 'reception') { %>
+                                                <form action="/delete-patient/<%= p._id %>" method="POST" class="d-inline" onsubmit="return confirm('Delete all records for this patient?')">
+                                                    <button class="btn btn-sm text-danger border-0"><i class="fas fa-trash"></i></button>
+                                                </form>
+                                            <% } %>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            <% } else { %>
+                                <tr><td colspan="3" class="text-center py-4 text-muted">No patient records found.</td></tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <% if (user.role === 'reception') { %>
+                <div class="dashboard-card p-4">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-user-shield me-2 text-primary"></i>System Accounts</h5>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <tbody>
+                                <% allUsers.forEach(u => { %>
+                                    <tr>
+                                        <td>
+                                            <div class="small fw-bold"><%= u.role === 'doctor' ? 'Dr. ' + u.name.replace(/^Dr\.\s*/i, '') : u.name %></div>
+                                            <div class="text-muted" style="font-size: 0.7rem;"><%= u.email %></div>
+                                        </td>
+                                        <td><span class="badge bg-light text-dark border small"><%= u.role.toUpperCase() %></span></td>
+                                        <td class="text-end">
+                                            <% if (u._id.toString() !== user.id) { %>
+                                                <form action="/delete-user/<%= u._id %>" method="POST" onsubmit="return confirm('Remove this user?')">
+                                                    <button class="btn btn-sm text-danger border-0"><i class="fas fa-user-minus"></i></button>
+                                                </form>
+                                            <% } else { %>
+                                                <span class="text-success small fw-bold" style="font-size: 0.6rem;">ACTIVE NOW</span>
+                                            <% } %>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            <% } %>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="dashboard-card p-4 h-100">
+                <h5 class="fw-bold mb-4"><i class="far fa-clock me-2 text-primary"></i>Today's Visits</h5>
+                <% if (appointments.length > 0) { %>
+                    <% appointments.forEach(app => { %>
+                        <div class="p-3 mb-3 rounded shadow-sm bg-white <%= app.status === 'completed' ? 'status-completed' : 'status-active' %>">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-bold <%= app.status === 'completed' ? 'text-decoration-line-through text-muted' : '' %>">
+                                        <%= app.patientName %>
+                                    </div>
+                                    <small class="text-muted d-block">Assigned: Dr. <%= app.doctorName.replace(/^Dr\.\s*/i, '') %></small>
+                                    <small class="badge bg-light text-dark fw-normal mt-2"><i class="far fa-clock me-1 text-primary"></i><%= app.time %></small>
+                                </div>
+                                <% if (user.role !== 'patient') { %>
+                                    <form action="/complete-appointment/<%= app._id %>" method="POST">
+                                        <button class="btn btn-sm <%= app.status === 'completed' ? 'btn-success' : 'btn-outline-warning' %> rounded-circle shadow-sm">
+                                            <i class="fas <%= app.status === 'completed' ? 'fa-check-double' : 'fa-check' %>"></i>
+                                        </button>
+                                    </form>
+                                <% } %>
+                            </div>
+                        </div>
+                    <% }) %>
+                <% } else { %>
+                    <div class="text-center py-5 text-muted opacity-50">
+                        <i class="fas fa-calendar-check fa-3x mb-3"></i>
+                        <p>No appointments for today.</p>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addPatientModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form action="/add-patient" method="POST" class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="fw-bold">Create Medical Record</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Full Name</label>
+                    <input type="text" name="name" class="form-control" placeholder="e.g. Arman" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-primary">Patient Email (Unique Login ID)</label>
+                    <input type="email" name="email" class="form-control border-primary" placeholder="This must match their login email" required>
+                    <small class="text-muted">Used to link the login account to this medical history.</small>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Age</label>
+                        <input type="number" name="age" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Gender</label>
+                        <select name="gender" class="form-select">
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Phone Number</label>
+                    <input type="text" name="contact" class="form-control" required>
+                </div>
+                <div class="mb-0">
+                    <label class="form-label small fw-bold">Home Address</label>
+                    <textarea name="address" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="submit" class="btn btn-primary w-100 rounded-pill py-2 fw-bold">Register Patient</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="bookAppointmentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form action="/book-appointment" method="POST" class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="fw-bold">New Appointment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Select Patient</label>
+                    <select name="patientId" class="form-select" required>
+                        <% patients.forEach(p => { %>
+                            <option value="<%= p._id %>"><%= p.name %> (<%= p.email %>)</option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Consulting Doctor</label>
+                    <select name="doctorName" class="form-select" required>
+                        <% if (user.role === 'reception') { %>
+                            <% doctorsList.forEach(doc => { %>
+                                <option value="<%= doc.name %>">Dr. <%= doc.name.replace(/^Dr\.\s*/i, '') %></option>
+                            <% }) %>
+                        <% } %>
+                    </select>
+                </div>
+                <div class="row mb-3">
+                    <div class="col">
+                        <label class="form-label small fw-bold">Date</label>
+                        <input type="date" name="date" class="form-control" required>
+                    </div>
+                    <div class="col">
+                        <label class="form-label small fw-bold">Time</label>
+                        <input type="time" name="time" class="form-control" required>
+                    </div>
+                </div>
+                <div class="mb-0">
+                    <label class="form-label small fw-bold">Reason</label>
+                    <input type="text" name="reason" class="form-control" placeholder="Checkup / Symptoms">
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="submit" class="btn btn-success w-100 rounded-pill py-2 fw-bold">Book Slot</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
